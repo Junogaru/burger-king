@@ -1,0 +1,9 @@
+/* Desplazamiento suave al hacer clic en los enlaces del menú (#menu, #equipo...) */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Al saltar a una sección, deja espacio para que la barra superior no la tape */
+[id] {
+  scroll-margin-top: 80px;
+}
