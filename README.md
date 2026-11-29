@@ -4,13 +4,11 @@ Aplicación web de pedidos para una hamburguesería, hecha como proyecto de **De
 El cliente explora el menú, arma su pedido y luego puede consultarlo, editarlo o cancelarlo.
 El **CRUD** del proyecto es el de **pedidos**.
 
-- **Demo (frontend):** _pendiente: pegar aquí el link de Vercel_
-- **API (backend):** _pendiente: pegar aquí el link de Render_
+- **Demo (frontend):** https://burger-king-puce.vercel.app
+- **API (backend):** https://burger-king-api.onrender.com/api/products
 
 ## Integrantes
 
-| Nombre |
-| --- | --- |
 | Juan Rojas |
 | Jesus Orta |
 | Lucas Ruda |
