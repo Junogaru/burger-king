@@ -6,54 +6,98 @@ import About from './components/About';
 import Features from './components/Features';
 import Food from './components/Food';
 import MenuSection from './components/MenuSection';
+import MyOrders from './components/MyOrders';
 import Team from './components/Team';
 import Testimonials from './components/Testimonials';
 import Contact from './components/Contact';
 import Blog from './components/Blog';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
-import ProductModal from './components/ProductModal';
-import { getProducts, createProduct, updateProduct, deleteProduct } from './api';
+import CartButton from './components/CartButton';
+import OrderModal from './components/OrderModal';
+import { getProducts, createOrder, getOrders, updateOrder, deleteOrder } from './api';
+import { getOrderIds, saveOrderIds, addOrderId, removeOrderId } from './myOrders';
+
+const MAX_QTY = 20;
 
 export default function App() {
-  const [products, setProducts] = useState([]);   // lista que viene del backend
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  // modal: null = cerrado | { product: null } = crear | { product: {...} } = editar
+  // Menú (solo lectura)
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState('');
+
+  // Carrito: productos que el cliente va agregando antes de confirmar
+  const [cart, setCart] = useState([]);
+
+  // Pedidos de este visitante
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(() => getOrderIds().length > 0);
+  const [ordersError, setOrdersError] = useState('');
+
+  // modal: null = cerrado | { order: null } = crear pedido | { order: {...} } = editar pedido
   const [modal, setModal] = useState(null);
 
-  // READ: al cargar la página pedimos los productos al backend
+  // Al cargar la página: pedimos el menú y los pedidos que este navegador ya hizo
   useEffect(() => {
     getProducts()
       .then(setProducts)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+      .catch((err) => setProductsError(err.message))
+      .finally(() => setProductsLoading(false));
+
+    const ids = getOrderIds();
+    if (ids.length > 0) {
+      getOrders(ids)
+        .then((list) => {
+          setOrders(list);
+          saveOrderIds(list.map((o) => o.id)); // olvida los que ya no existen en la base de datos
+        })
+        .catch((err) => setOrdersError(err.message))
+        .finally(() => setOrdersLoading(false));
+    }
   }, []);
 
-  // CREATE o UPDATE, según si el modal trae un producto o no
-  async function handleSave(form) {
-    if (modal.product) {
-      const updated = await updateProduct(modal.product.id, form);
-      setProducts(products.map((p) => (p.id === updated.id ? updated : p)));
+  // Agrega un producto al carrito (si ya estaba, suma 1 a la cantidad)
+  function addToCart(product) {
+    const existing = cart.find((i) => i.product_id === product.id);
+    if (existing) {
+      setCart(cart.map((i) =>
+        i.product_id === product.id ? { ...i, quantity: Math.min(MAX_QTY, i.quantity + 1) } : i
+      ));
     } else {
-      const created = await createProduct(form);
-      setProducts([...products, created]);
+      setCart([...cart, { product_id: product.id, name: product.name, price: Number(product.price), quantity: 1 }]);
     }
+  }
+
+  // CREATE: confirmar el pedido
+  async function handleCreate(payload) {
+    const order = await createOrder(payload);
+    addOrderId(order.id);        // recordamos que este pedido es de este navegador
+    setOrders([order, ...orders]);
+    setCart([]);
+    setModal(null);
+    window.location.hash = '#pedidos';
+  }
+
+  // UPDATE: guardar los cambios de un pedido pendiente
+  async function handleUpdate(payload) {
+    const updated = await updateOrder(modal.order.id, payload);
+    setOrders(orders.map((o) => (o.id === updated.id ? updated : o)));
     setModal(null);
   }
 
-  // DELETE: pedimos confirmación y luego quitamos el producto de la lista
-  async function handleDelete(product) {
-    if (!window.confirm(`¿Eliminar "${product.name}"?`)) return;
+  // DELETE: cancelar un pedido pendiente
+  async function handleDelete(order) {
+    if (!window.confirm(`¿Cancelar el pedido #${order.id.slice(0, 6).toUpperCase()}?`)) return;
     try {
-      await deleteProduct(product.id);
-      setProducts(products.filter((p) => p.id !== product.id));
+      await deleteOrder(order.id);
+      removeOrderId(order.id);
+      setOrders(orders.filter((o) => o.id !== order.id));
     } catch (err) {
-      setError(err.message);
+      setOrdersError(err.message);
     }
   }
 
-  // La página completa: cada sección es un componente, en el mismo orden de la plantilla
+  // La página completa: cada sección es un componente
   return (
     <>
       <Navbar />
@@ -64,10 +108,15 @@ export default function App() {
       <Food />
       <MenuSection
         products={products}
-        loading={loading}
-        error={error}
-        onNew={() => setModal({ product: null })}
-        onEdit={(product) => setModal({ product })}
+        loading={productsLoading}
+        error={productsError}
+        onAdd={addToCart}
+      />
+      <MyOrders
+        orders={orders}
+        loading={ordersLoading}
+        error={ordersError}
+        onEdit={(order) => setModal({ order })}
         onDelete={handleDelete}
       />
       <Team />
@@ -76,12 +125,16 @@ export default function App() {
       <Blog />
       <Footer />
       <BackToTop />
+      <CartButton items={cart} onOpen={() => setModal({ order: null })} />
 
       {modal && (
-        <ProductModal
-          key={modal.product?.id ?? 'nuevo'}
-          product={modal.product}
-          onSave={handleSave}
+        <OrderModal
+          key={modal.order?.id ?? 'nuevo'}
+          title={modal.order ? 'Editar pedido' : 'Confirmar pedido'}
+          submitLabel={modal.order ? 'Guardar cambios' : 'Confirmar pedido'}
+          initialItems={modal.order ? modal.order.items : cart}
+          initialForm={modal.order}
+          onSave={modal.order ? handleUpdate : handleCreate}
           onClose={() => setModal(null)}
         />
       )}

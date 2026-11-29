@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 // Categorías: "value" es lo que se guarda en la base de datos, "label" lo que ve el usuario
-export const CATEGORIES = [
+const CATEGORIES = [
   { value: 'burgers', label: 'Hamburguesas', sideImage: '/img/menu-burger-img.jpg' },
   { value: 'snacks', label: 'Snacks', sideImage: '/img/menu-snack-img.jpg' },
   { value: 'beverages', label: 'Bebidas', sideImage: '/img/menu-beverage-img.jpg' },
@@ -14,13 +14,12 @@ function resolveImage(url) {
   return `/${url}`;
 }
 
-// Esta sección es la que tiene el CRUD: lista los productos y muestra los botones de crear, editar y eliminar
-export default function MenuSection({ products, loading, error, onNew, onEdit, onDelete }) {
-  // Categoría seleccionada en las pestañas
+// El menú es SOLO LECTURA: el cliente ve los productos y los agrega a su pedido.
+// Los productos se administran directamente en la base de datos (Supabase).
+export default function MenuSection({ products, loading, error, onAdd }) {
   const [active, setActive] = useState('burgers');
 
   const current = CATEGORIES.find((c) => c.value === active);
-  // Mostramos solo los productos de la categoría activa
   const visible = products.filter((p) => p.category === active);
 
   return (
@@ -31,16 +30,9 @@ export default function MenuSection({ products, loading, error, onNew, onEdit, o
           <h2>Delicioso menú</h2>
         </div>
 
-        <div className="text-center mb-4">
-          <button type="button" className="btn custom-btn" onClick={onNew}>
-            + Nuevo producto
-          </button>
-        </div>
-
         {error && <div className="alert alert-danger">{error}</div>}
 
         <div className="menu-tab">
-          {/* Pestañas */}
           <ul className="nav nav-pills justify-content-center mb-4">
             {CATEGORIES.map((c) => (
               <li className="nav-item" key={c.value}>
@@ -58,12 +50,10 @@ export default function MenuSection({ products, loading, error, onNew, onEdit, o
           <div className="row">
             <div className="col-lg-7 col-md-12">
               {loading && <p className="text-center">Cargando menú...</p>}
-
-              {!loading && visible.length === 0 && (
+              {!loading && !error && visible.length === 0 && (
                 <p className="text-center">No hay productos en esta categoría.</p>
               )}
 
-              {/* Una tarjeta por producto */}
               {visible.map((p) => (
                 <div className="menu-item" key={p.id}>
                   <div className="menu-img">
@@ -74,26 +64,14 @@ export default function MenuSection({ products, loading, error, onNew, onEdit, o
                       <span>{p.name}</span> <strong>${Number(p.price).toFixed(2)}</strong>
                     </h3>
                     <p>{p.description}</p>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-outline-secondary mr-2"
-                      onClick={() => onEdit(p)}
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-outline-danger"
-                      onClick={() => onDelete(p)}
-                    >
-                      Eliminar
+                    <button type="button" className="btn btn-sm custom-btn" onClick={() => onAdd(p)}>
+                      <i className="fa fa-plus mr-1"></i> Agregar al pedido
                     </button>
                   </div>
                 </div>
               ))}
             </div>
 
-            {/* Imagen decorativa al lado, solo en pantallas grandes */}
             <div className="col-lg-5 d-none d-lg-block">
               <img src={current.sideImage} alt={current.label} />
             </div>

@@ -5,11 +5,10 @@ import useScrollY from '../hooks/useScrollY';
 const LINKS = [
   { href: '#inicio', label: 'Inicio' },
   { href: '#nosotros', label: 'Nosotros' },
-  { href: '#caracteristicas', label: 'Características' },
   { href: '#menu', label: 'Menú' },
+  { href: '#pedidos', label: 'Mis pedidos' },
   { href: '#equipo', label: 'Equipo' },
   { href: '#reservas', label: 'Reservas' },
-  { href: '#blog', label: 'Blog' },
   { href: '#contacto', label: 'Contacto' },
 ];
 

@@ -5,7 +5,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
 
 // Función base: hace la petición, lee la respuesta y lanza un error si algo falla
 async function request(path, { method = 'GET', body } = {}) {
-  const res = await fetch(`${API_URL}/api/products${path}`, {
+  const res = await fetch(`${API_URL}/api${path}`, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
@@ -16,8 +16,11 @@ async function request(path, { method = 'GET', body } = {}) {
   return data;
 }
 
-// Las 4 operaciones del CRUD
-export const getProducts = () => request('');                                   // READ
-export const createProduct = (product) => request('', { method: 'POST', body: product });           // CREATE
-export const updateProduct = (id, product) => request(`/${id}`, { method: 'PUT', body: product });  // UPDATE
-export const deleteProduct = (id) => request(`/${id}`, { method: 'DELETE' });                       // DELETE
+// Menú: solo lectura
+export const getProducts = () => request('/products');
+
+// CRUD de pedidos
+export const createOrder = (order) => request('/orders', { method: 'POST', body: order });          // CREATE
+export const getOrders = (ids) => request(`/orders?ids=${ids.join(',')}`);                          // READ
+export const updateOrder = (id, order) => request(`/orders/${id}`, { method: 'PUT', body: order }); // UPDATE
+export const deleteOrder = (id) => request(`/orders/${id}`, { method: 'DELETE' });                  // DELETE
